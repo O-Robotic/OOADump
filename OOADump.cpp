@@ -14,10 +14,6 @@
 //along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 #define _CRT_SECURE_NO_WARNINGS
-#define WIN32_LEAN_AND_MEAN
-#define NOMINMAX
-#include <Windows.h>
-
 #include <iostream>
 #include <string>
 #include <cstdint>
@@ -27,10 +23,10 @@
 #include <fstream>
 #include <memory>
 #include <assert.h>
-#include <ImageHlp.h>
 #include <array>
 #include <wchar.h>
 #include <cstdlib>
+#include "win_def.h"
 
 #include <mbedtls/base64.h>
 #include <psa/crypto.h>
@@ -504,10 +500,8 @@ bool UnpackExe(const OOAUnpackCtx_s& unpackContext, const std::filesystem::path&
 
     const DWORD nNewFileLength = GetImageRawSize(pNTHeaders);
 
-    //Recompute the checksum for the file
     pNTHeaders->OptionalHeader.CheckSum = 0;
-    DWORD headerSum = 0;
-    CheckSumMappedFile(unpackContext.m_pFileBuffer.get(), nNewFileLength, &headerSum, &pNTHeaders->OptionalHeader.CheckSum);
+    pNTHeaders->OptionalHeader.CheckSum = CalcPEChecksum(unpackContext.m_pFileBuffer.get(), nNewFileLength);
 
     std::filesystem::path outputPath = unpackedFilePath;
     std::ofstream outputFile(outputPath, std::ios::binary | std::ios::trunc | std::ios::out);

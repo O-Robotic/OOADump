@@ -27,6 +27,7 @@ add_subdirectory(thirdparty/mbedtls SYSTEM)
 
 add_executable(${PROJECT_NAME}
     OOADump.cpp
+    win_def.h
 )
 
 target_compile_options(${PROJECT_NAME} PRIVATE
@@ -35,7 +36,6 @@ target_compile_options(${PROJECT_NAME} PRIVATE
 )
 
 target_link_libraries(${PROJECT_NAME} PRIVATE
-    Imagehlp.lib
     mbedtls
     mbedx509
     tfpsacrypto
