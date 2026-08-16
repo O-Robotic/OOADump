@@ -61,6 +61,8 @@ typedef struct _IMAGE_DOS_HEADER {      // DOS .EXE header
     LONG   e_lfanew;                    // File address of new exe header
 } IMAGE_DOS_HEADER, * PIMAGE_DOS_HEADER;
 
+static_assert(sizeof(IMAGE_DOS_HEADER) == 64);
+
 //
 // Section header format.
 //
@@ -82,6 +84,8 @@ typedef struct _IMAGE_SECTION_HEADER {
     WORD    NumberOfLinenumbers;
     DWORD   Characteristics;
 } IMAGE_SECTION_HEADER, * PIMAGE_SECTION_HEADER;
+
+static_assert(sizeof(IMAGE_SECTION_HEADER) == 40);
 
 typedef struct _IMAGE_OPTIONAL_HEADER64 {
     WORD        Magic;
@@ -116,6 +120,8 @@ typedef struct _IMAGE_OPTIONAL_HEADER64 {
     IMAGE_DATA_DIRECTORY DataDirectory[IMAGE_NUMBEROF_DIRECTORY_ENTRIES];
 } IMAGE_OPTIONAL_HEADER64, * PIMAGE_OPTIONAL_HEADER64;
 
+static_assert(sizeof(IMAGE_OPTIONAL_HEADER64) == 240);
+
 typedef struct _IMAGE_FILE_HEADER {
     WORD    Machine;
     WORD    NumberOfSections;
@@ -126,11 +132,15 @@ typedef struct _IMAGE_FILE_HEADER {
     WORD    Characteristics;
 } IMAGE_FILE_HEADER, * PIMAGE_FILE_HEADER;
 
+static_assert(sizeof(IMAGE_FILE_HEADER) == 20);
+
 typedef struct _IMAGE_NT_HEADERS64 {
     DWORD Signature;
     IMAGE_FILE_HEADER FileHeader;
     IMAGE_OPTIONAL_HEADER64 OptionalHeader;
 } IMAGE_NT_HEADERS64, * PIMAGE_NT_HEADERS64;
+
+static_assert(sizeof(IMAGE_NT_HEADERS64) == 264);
 
 typedef IMAGE_OPTIONAL_HEADER64             IMAGE_OPTIONAL_HEADER;
 typedef PIMAGE_OPTIONAL_HEADER64            PIMAGE_OPTIONAL_HEADER;

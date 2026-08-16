@@ -29,6 +29,7 @@
 #include <cstring>
 #include <chrono>
 #include <inttypes.h>
+#include <uchar.h>
 #include "win_def.h"
 #include <mbedtls/base64.h>
 #include <psa/crypto.h>
@@ -215,15 +216,30 @@ struct OOAEncryptedChunkHeader_t
     char m_ChecksumData[16];
 };
 
+static_assert(sizeof(OOAEncryptedChunkHeader_t) == 48);
+
 #pragma pack(1)
 struct OOAHeader_t
 {
+    uint32_t GetContentID() const {
+        char buff[8];
+        static_assert(sizeof(buff) / sizeof(*buff) == sizeof(m_wszContentID) / sizeof(*m_wszContentID));
+        
+        size_t i = 0;
+        for(; m_wszContentID[i] != 0 && i < sizeof(buff) - 1; i++) {
+            buff[i] = (char)m_wszContentID[i];
+        }
+
+        buff[i] = '\0';
+        return (uint32_t)strtoul(buff, nullptr, 10);
+    }
+
     char m_gap008[16];
     char m_szUnpackerModule[22]; // Not sure about the size on this one, i would assume it varies by version maybe
     uint32_t m_OOAVersionMagic; // 'OOA5'
     char m_gap030[18];
     BYTE gap4C[6];
-    wchar_t m_wszContentID[8];
+    char16_t m_wszContentID[8];
     char m_gap044[656];
     DWORD m_unkDWORD2E2;
     uint32_t m_unkDWORD02E6;
@@ -254,6 +270,8 @@ struct OOAHeader_t
     bool m_bUnk;
     char m_gap0060D[5];
 };
+
+static_assert(sizeof(OOAHeader_t) == 1554);
 
 static const IMAGE_SECTION_HEADER* FindSectionForRVA(const IMAGE_NT_HEADERS* const pNTHeaders, DWORD RVA)
 {
@@ -573,7 +591,7 @@ static bool SetKeyFromBase64(OOAUnpackCtx_s& unpackContext, const char* const ps
 
 static bool LoadLicenseData(OOAUnpackCtx_s& unpackContext, const std::filesystem::path& licenseDirectory)
 {
-    const uint32_t ContentID = wcstoul(unpackContext.m_pOOAHeader->m_wszContentID, nullptr, 10);
+    const uint32_t ContentID = unpackContext.m_pOOAHeader->GetContentID();
 
     printf("Application Content ID %" PRIu32 "\n", ContentID);
 
