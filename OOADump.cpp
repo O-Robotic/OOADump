@@ -692,8 +692,21 @@ int main(int argc, char** argv)
     else
     {
         outputPath = options.m_OutputFile;
+    }
 
-        if (!outputPath.has_filename() || !std::filesystem::create_directories(outputPath.remove_filename()))
+    if (!outputPath.has_filename())
+    {
+        mbedtls_psa_crypto_free();
+        printf("Invalid output directory\n");
+        return EXIT_FAILURE;
+    }
+
+    const std::filesystem::path parentDirecotry = outputPath.parent_path();
+    if (!parentDirecotry.empty())
+    {
+        std::error_code ec;
+        std::filesystem::create_directories(parentDirecotry, ec);
+        if (ec)
         {
             mbedtls_psa_crypto_free();
             printf("Invalid output directory\n");
@@ -723,10 +736,17 @@ int main(int argc, char** argv)
         }
     }
 
-    UnpackExe(unpackCtx, outputPath);
+    const bool bUnpackResult = UnpackExe(unpackCtx, outputPath);
     mbedtls_psa_crypto_free();
 
-    printf("Unpack success\n");
-
-    return EXIT_SUCCESS;
+    if (bUnpackResult)
+    {    
+        printf("Unpack success\n");
+        return EXIT_SUCCESS;
+    }
+    else
+    {
+        printf("Unpack Failed\n");
+        return EXIT_FAILURE;
+    }
 }
