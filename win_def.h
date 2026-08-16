@@ -3,13 +3,13 @@
 
 #define IMAGE_NUMBEROF_DIRECTORY_ENTRIES    16
 
-typedef unsigned char BYTE;
-typedef unsigned short WORD;
-typedef unsigned long DWORD;
-typedef long LONG;
-typedef unsigned __int64 ULONGLONG;
-typedef __int64 LONG_PTR, * PLONG_PTR;
-typedef unsigned __int64 ULONG_PTR, * PULONG_PTR;
+typedef uint8_t BYTE;
+typedef uint16_t WORD;
+typedef uint32_t DWORD;
+typedef int32_t LONG;
+typedef uint64_t ULONGLONG;
+typedef int64_t LONG_PTR, * PLONG_PTR;
+typedef uint64_t ULONG_PTR, * PULONG_PTR;
 
 //
 // Directory format.

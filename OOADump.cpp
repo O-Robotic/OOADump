@@ -26,14 +26,14 @@
 #include <array>
 #include <wchar.h>
 #include <cstdlib>
+#include <cstring>
+#include <chrono>
+#include <inttypes.h>
 #include "win_def.h"
-
 #include <mbedtls/base64.h>
 #include <psa/crypto.h>
 
-#include <chrono>
-
-static const char* const GetKeyFromEnvVar()
+static const char* GetKeyFromEnvVar()
 {
     return std::getenv("OOA_UNPACK_KEY");
 }
@@ -55,14 +55,14 @@ static constexpr size_t s_LicenseDataOffset = 0x41;
 static std::unique_ptr<unsigned char[]> Base64Decode(const char* const pszInput, size_t* const len)
 {
     size_t bytesNeeded = 0;
-    int ret = mbedtls_base64_decode(NULL, 0, &bytesNeeded, reinterpret_cast<const unsigned char* const>(pszInput), *len);
+    int ret = mbedtls_base64_decode(NULL, 0, &bytesNeeded, reinterpret_cast<const unsigned char*>(pszInput), *len);
 
     if (ret != MBEDTLS_ERR_BASE64_BUFFER_TOO_SMALL && ret != 0)
         return nullptr;
 
     std::unique_ptr<unsigned char[]> bytes = std::unique_ptr<unsigned char[]>(new unsigned char[bytesNeeded]);
     
-    ret = mbedtls_base64_decode(bytes.get(), bytesNeeded, len, reinterpret_cast<const unsigned char* const>(pszInput), *len);
+    ret = mbedtls_base64_decode(bytes.get(), bytesNeeded, len, reinterpret_cast<const unsigned char*>(pszInput), *len);
     if (ret != 0)
     {
         return nullptr;
@@ -387,7 +387,7 @@ bool DecryptDataChunksInPlace(const OOAUnpackCtx_s& unpackContext)
         if (!ChunkHeader.m_RVA || !ChunkHeader.m_RealSize)
             continue;
 
-        printf("Decrypting chunk at RVA 0x%010lx\n", ChunkHeader.m_RVA);
+        printf("Decrypting chunk at RVA 0x%010" PRIX32 "\n", ChunkHeader.m_RVA);
 
         const IMAGE_SECTION_HEADER* const pSectionHeader = FindSectionForRVA(pNTHeaders, ChunkHeader.m_RVA);
 
@@ -434,7 +434,7 @@ bool DecryptDataChunksInPlace(const OOAUnpackCtx_s& unpackContext)
             return false;
         }
 
-        printf("Decrypted %lu bytes\n", ChunkHeader.m_RealSize);
+        printf("Decrypted %" PRIu32 " bytes\n", ChunkHeader.m_RealSize);
         psa_cipher_abort(&operation);
     }
 
@@ -445,7 +445,7 @@ bool DecryptDataChunksInPlace(const OOAUnpackCtx_s& unpackContext)
     return true;
 }
 
-bool UnpackExe(const OOAUnpackCtx_s& unpackContext, const std::filesystem::path& unpackedFilePath)
+static bool UnpackExe(const OOAUnpackCtx_s& unpackContext, const std::filesystem::path& unpackedFilePath)
 {
     if(!DecryptDataChunksInPlace(unpackContext))
     {
@@ -478,7 +478,7 @@ bool UnpackExe(const OOAUnpackCtx_s& unpackContext, const std::filesystem::path&
 
         if (pNTHeaders->OptionalHeader.SizeOfImage != pOOAHeader->m_ExpectedImageSize)
         {
-            printf("Invalid image created, expected image size 0x%08x, exctracted image size was 0x%08x\n",
+            printf("Invalid image created, expected image size 0x%08" PRIX32 ", exctracted image size was 0x%08" PRIX32 "\n",
                 pOOAHeader->m_ExpectedImageSize, pNTHeaders->OptionalHeader.SizeOfImage);
 
             return false;
@@ -490,7 +490,7 @@ bool UnpackExe(const OOAUnpackCtx_s& unpackContext, const std::filesystem::path&
         const DWORD nRealCurrentImageSize = pNTHeaders->OptionalHeader.SizeOfImage - unpackContext.m_pOOASection->Misc.VirtualSize;
         if (nRealCurrentImageSize != pOOAHeader->m_ExpectedImageSize)
         {
-            printf("Invalid image created, expected image size 0x%08x, exctracted image size was 0x%08x\n",
+            printf("Invalid image created, expected image size 0x%08" PRIX32 ", exctracted image size was 0x%08x\n",
                 pOOAHeader->m_ExpectedImageSize, nRealCurrentImageSize);
 
             return false;
@@ -509,7 +509,7 @@ bool UnpackExe(const OOAUnpackCtx_s& unpackContext, const std::filesystem::path&
     if (!outputFile || !outputFile.good())
         return false;
 
-    outputFile.write(reinterpret_cast<const char* const>(unpackContext.m_pFileBuffer.get()), nNewFileLength);
+    outputFile.write(reinterpret_cast<const char*>(unpackContext.m_pFileBuffer.get()), nNewFileLength);
     return true;
 }
 
@@ -531,7 +531,7 @@ bool LoadPackedExe(OOAUnpackCtx_s& unpackContext, const std::filesystem::path ex
             return false;
 
         pExecutableBuffer = std::unique_ptr<unsigned char[]>(new unsigned char[nExecutableFileSize]);
-        inputFileStream.read(reinterpret_cast<char* const>(pExecutableBuffer.get()), nExecutableFileSize);
+        inputFileStream.read(reinterpret_cast<char*>(pExecutableBuffer.get()), nExecutableFileSize);
         nExecutableFileSize = inputFileStream.gcount();
     }
 
@@ -575,12 +575,12 @@ static bool LoadLicenseData(OOAUnpackCtx_s& unpackContext, const std::filesystem
 {
     const uint32_t ContentID = wcstoul(unpackContext.m_pOOAHeader->m_wszContentID, nullptr, 10);
 
-    printf("Application Content ID %lu\n", ContentID);
+    printf("Application Content ID %" PRIu32 "\n", ContentID);
 
     std::string keyBase64;
     if (!LoadExeKey(keyBase64, ContentID, licenseDirectory))
     {
-        printf("Failed to load license for content id %lu\n", ContentID);
+        printf("Failed to load license for content id %" PRIu32 "\n", ContentID);
         return false;
     }
 
@@ -607,7 +607,7 @@ struct OOADumpOptions_t
 
 bool ParseCommandLineOptions(int argc, char** argv, OOADumpOptions_t& options)
 {
-    for (size_t i = 1; i < argc; i++)
+    for (int i = 1; i < argc; i++)
     {
         const char* const pszArg = argv[i];
 
